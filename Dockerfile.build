@@ -1,0 +1,28 @@
+# Builds the standalone Linux executable inside a real Linux environment.
+# Used by build_in_docker.ps1 / build_in_docker.sh so you can produce the
+# Linux binary even from a Windows machine (via Docker Desktop).
+#
+# Ubuntu 22.04 base => the binary runs on Ubuntu 22.04 and newer (glibc >= 2.35).
+# For wider reach (e.g. Ubuntu 20.04 users) change the base tag to 20.04.
+FROM ubuntu:22.04
+
+ENV DEBIAN_FRONTEND=noninteractive
+RUN apt-get update && apt-get install -y --no-install-recommends \
+        python3 \
+        python3-pip \
+        python3-venv \
+        python3-tk \
+        python3-dev \
+        binutils \
+        upx-ucl \
+    && rm -rf /var/lib/apt/lists/*
+
+WORKDIR /app
+
+COPY requirements.txt ./
+RUN pip3 install --no-cache-dir -r requirements.txt pyinstaller
+
+COPY mail_bot.py mail_bot.spec ./
+RUN pyinstaller --clean --noconfirm mail_bot.spec
+
+# The finished single-file executable lives at /app/dist/outlook-mail-bot
